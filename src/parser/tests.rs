@@ -391,13 +391,18 @@ fn assert_parses_fails<'s, T: Debug + PartialEq>(
 
 /// Tests a list of `(source, expected_span)`.
 fn assert_span<'s, T: HasSpan + Debug>(
-    cases: impl IntoIterator<Item = (&'s str, Span)>,
+    sources: impl IntoIterator<Item = &'s str>,
     parse: impl Fn(&mut Parser<'s>) -> Result<T, ParseError>,
 ) {
-    for (source, expected_span) in cases {
+    for source in sources {
         let mut parser = Parser::new(Lexer::new(source));
         match parse(&mut parser) {
-            Ok(ast) => assert_eq!(ast.span(), expected_span, "Failed on AST {:?}", ast),
+            Ok(ast) => assert_eq!(
+                ast.span(),
+                Span::new(0, source.len()),
+                "Failed on AST {:?}",
+                ast
+            ),
             Err(error) => panic!("{}", errors::format_error(source, &error)),
         }
     }
@@ -865,8 +870,7 @@ fn program_span() {
             }
         }"
     }];
-    let cases = [(sources[0], Span::new(0, sources[0].len()))];
-    assert_span(cases, Parser::parse);
+    assert_span(sources, Parser::parse);
 }
 
 #[test]
@@ -878,8 +882,7 @@ fn main_class_span() {
             }
         }"
     }];
-    let cases = [(sources[0], Span::new(0, sources[0].len()))];
-    assert_span(cases, Parser::parse_main_class);
+    assert_span(sources, Parser::parse_main_class);
 }
 
 #[test]
@@ -898,8 +901,7 @@ fn class_span() {
             }
         }"
     }];
-    let cases = [(sources[0], Span::new(0, sources[0].len()))];
-    assert_span(cases, Parser::parse_class);
+    assert_span(sources, Parser::parse_class);
 }
 
 #[test]
@@ -920,18 +922,13 @@ fn method_span() {
             return a;
         }"
     }];
-    let cases = [(sources[0], Span::new(0, sources[0].len()))];
-    assert_span(cases, Parser::parse_method);
+    assert_span(sources, Parser::parse_method);
 }
 
 #[test]
 fn variable_span() {
     let sources = ["int[] foo;", "boolean foo;", "int foo;", "Foo foo;"];
-    let mut cases = Vec::new();
-    for i in 0..sources.len() {
-        cases.push((sources[i], Span::new(0, sources[i].len())));
-    }
-    assert_span(cases, Parser::parse_variable);
+    assert_span(sources, Parser::parse_variable);
 }
 
 #[test]
@@ -956,11 +953,7 @@ fn expression_span() {
         "1 - 2",
         "1 * 2",
     ];
-    let mut cases = Vec::new();
-    for i in 0..sources.len() {
-        cases.push((sources[i], Span::new(0, sources[i].len())));
-    }
-    assert_span(cases, Parser::parse_expression);
+    assert_span(sources, Parser::parse_expression);
 }
 
 #[test]
@@ -977,9 +970,5 @@ fn statement_span() {
         "foo = 1;",
         "array[0] = 1;",
     ];
-    let mut cases = Vec::new();
-    for i in 0..sources.len() {
-        cases.push((sources[i], Span::new(0, sources[i].len())));
-    }
-    assert_span(cases, Parser::parse_statement);
+    assert_span(sources, Parser::parse_statement);
 }
