@@ -148,6 +148,9 @@ pub enum ExpressionKind {
         args: Vec<Expression>,
     },
 
+    /// An expression wrapped with parenthesis.
+    Group { expression: Box<Expression> },
+
     /// An identifier for variables, etc.
     Identifier(Identifier),
 

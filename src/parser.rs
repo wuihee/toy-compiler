@@ -486,7 +486,12 @@ impl<'a> Parser<'a> {
                 let expression = self.parse_expression_bp(0)?;
                 self.eat(TokenKind::RightParenthesis)?;
 
-                expression
+                Expression {
+                    kind: ExpressionKind::Group {
+                        expression: Box::new(expression),
+                    },
+                    span: Span::new(token.span.start, self.lexer.get_position()),
+                }
             }
 
             kind => {

@@ -122,6 +122,9 @@ impl StripSpan for Expression {
             ExpressionKind::Not { operand } => {
                 operand.strip_span();
             }
+            ExpressionKind::Group { expression } => {
+                expression.strip_span();
+            }
             _ => {}
         }
     }
@@ -316,6 +319,12 @@ fn boolean(value: bool) -> Expression {
     value.into()
 }
 
+fn group(expression: impl Into<Expression>) -> Expression {
+    Expression::new(ExpressionKind::Group {
+        expression: Box::new(expression.into()),
+    })
+}
+
 fn identifier(value: &str) -> Expression {
     value.into()
 }
@@ -451,7 +460,7 @@ fn parse_expression_basic() {
         ("new int[1]", new_array(1)),
         ("new Foo()", new_object("Foo")),
         ("!true", not(true)),
-        ("(true)", boolean(true)),
+        ("(true)", group(boolean(true))),
         ("array.length", array_length("array")),
         (
             "Foo.method(arg_1, arg_2)",
@@ -479,7 +488,7 @@ fn parse_expression_prefix() {
         ("!!true", not(not(true))),
         (
             "!(Foo.is_true(!variable))",
-            not(call!("Foo", "is_true", not("variable"))),
+            not(group(call!("Foo", "is_true", not("variable")))),
         ),
     ];
     assert_parses(cases, Parser::parse_expression);
