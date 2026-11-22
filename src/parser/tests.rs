@@ -381,14 +381,14 @@ fn assert_parses_fails<'s, T: Debug + PartialEq>(
 }
 
 /// Tests a list of `(source, expected_span)`.
-fn assert_span<'s, T: HasSpan>(
+fn assert_span<'s, T: HasSpan + Debug>(
     cases: impl IntoIterator<Item = (&'s str, Span)>,
     parse: impl Fn(&mut Parser<'s>) -> Result<T, ParseError>,
 ) {
     for (source, expected_span) in cases {
         let mut parser = Parser::new(Lexer::new(source));
         match parse(&mut parser) {
-            Ok(ast) => assert_eq!(ast.span(), expected_span),
+            Ok(ast) => assert_eq!(ast.span(), expected_span, "Failed on AST {:?}", ast),
             Err(error) => panic!("{}", errors::format_error(source, &error)),
         }
     }
@@ -731,7 +731,6 @@ fn parse_class() {
                 }
             }"
     }];
-
     let cases = [(
         sources[0],
         class(
@@ -859,4 +858,119 @@ fn program_span() {
     }];
     let cases = [(sources[0], Span::new(0, sources[0].len()))];
     assert_span(cases, Parser::parse);
+}
+
+#[test]
+fn main_class_span() {
+    let sources = [indoc! {
+        "class Main {
+            public static void main(String[] args) {
+                System.out.println(1);
+            }
+        }"
+    }];
+    let cases = [(sources[0], Span::new(0, sources[0].len()))];
+    assert_span(cases, Parser::parse_main_class);
+}
+
+#[test]
+fn class_span() {
+    let sources = [indoc! {
+        "class Foo extends Bar {
+            int a;
+            boolean b;
+
+            public int spam() {
+                return 1;
+            }
+
+            public boolean eggs() {
+                return true;
+            }
+        }"
+    }];
+    let cases = [(sources[0], Span::new(0, sources[0].len()))];
+    assert_span(cases, Parser::parse_class);
+}
+
+#[test]
+fn method_span() {
+    let sources = [indoc! {"
+        public int foo(int x, boolean y) {
+            int a;
+            int[] b;
+
+            b = 0;
+
+            if (y) {
+                a = a + x;
+            } else {
+                a = b + x;
+            }
+
+            return a;
+        }"
+    }];
+    let cases = [(sources[0], Span::new(0, sources[0].len()))];
+    assert_span(cases, Parser::parse_method);
+}
+
+#[test]
+fn variable_span() {
+    let sources = ["int[] foo;", "boolean foo;", "int foo;", "Foo foo;"];
+    let mut cases = Vec::new();
+    for i in 0..sources.len() {
+        cases.push((sources[i], Span::new(0, sources[i].len())));
+    }
+    assert_span(cases, Parser::parse_variable);
+}
+
+#[test]
+fn expression_span() {
+    let sources = [
+        "1",
+        "true",
+        "false",
+        "foo",
+        "this",
+        "new int[1]",
+        "new Foo()",
+        "!true",
+        "(true)",
+        "array.length",
+        "Foo.method(arg_1, arg_2)",
+        "array.length()",
+        "array[0]",
+        "true && false",
+        "1 < 2",
+        "1 + 2",
+        "1 - 2",
+        "1 * 2",
+    ];
+    let mut cases = Vec::new();
+    for i in 0..sources.len() {
+        cases.push((sources[i], Span::new(0, sources[i].len())));
+    }
+    assert_span(cases, Parser::parse_expression);
+}
+
+#[test]
+fn statement_span() {
+    let sources = [
+        "{}",
+        "{System.out.println(1);}",
+        "{System.out.println(1); foo = 1;}",
+        "if (true) System.out.println(1); else System.out.println(2);",
+        "if (1 + 1 < 0) {System.out.println(1 + 1); } else { array[1 + 1] = foo;}",
+        "while (true) System.out.println(1);",
+        "while (i < 10) {System.out.println(foo); while (j < 5) {array[0] = array[0] + 1;}}",
+        "System.out.println(1);",
+        "foo = 1;",
+        "array[0] = 1;",
+    ];
+    let mut cases = Vec::new();
+    for i in 0..sources.len() {
+        cases.push((sources[i], Span::new(0, sources[i].len())));
+    }
+    assert_span(cases, Parser::parse_statement);
 }
