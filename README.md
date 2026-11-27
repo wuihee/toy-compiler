@@ -4,18 +4,6 @@
 
 A compiler for [MiniJava](docs/grammar.md), written from scratch in Rust.
 
-## Status
-
-| Stage                   | State       |
-| ----------------------- | ----------- |
-| Lexer                   | Done        |
-| Parser                  | Done        |
-| Type Checking           | In Progress |
-| Interpreter             | Planned     |
-| IR + Control Flow Graph | Planned     |
-| Optimization            | Planned     |
-| Code Generation         | Planned     |
-
 ## Usage
 
 Each subcommand runs the pipeline up to one stage and prints what that stage

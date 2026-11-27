@@ -96,9 +96,9 @@ pub struct Variable {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Identifier(pub String);
 
-impl AsRef<str> for Identifier {
-    fn as_ref(&self) -> &str {
-        &self.0
+impl ToString for Identifier {
+    fn to_string(&self) -> String {
+        self.0.to_string()
     }
 }
 

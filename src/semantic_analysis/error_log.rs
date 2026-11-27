@@ -6,14 +6,14 @@
 use crate::span::Span;
 
 /// The different error types that could occur during semantic analysis.
-pub enum TypeError {
+pub enum SemanticError {
     /// An identifier was defined more than once.
     DuplicateIdentifier,
 }
 
 /// A log used to hold errors caught during semantic analysis.
 pub struct ErrorLog {
-    errors: Vec<(TypeError, Span)>,
+    errors: Vec<(SemanticError, Span)>,
 }
 
 impl ErrorLog {
@@ -22,7 +22,7 @@ impl ErrorLog {
     }
 
     /// Add a new error to the log.
-    pub fn add_error(&mut self, error: TypeError, span: Span) {
+    pub fn add_error(&mut self, error: SemanticError, span: Span) {
         self.errors.push((error, span));
     }
 }
