@@ -94,23 +94,21 @@ pub struct Variable {
 /// Wrapping `String` in a newtype keeps identifiers from being mixed up with
 /// arbitrary strings.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Identifier(pub String);
+pub struct Identifier {
+    pub name: String,
+    pub span: Span,
+}
 
 impl ToString for Identifier {
     fn to_string(&self) -> String {
-        self.0.to_string()
+        self.name.to_string()
     }
 }
 
 impl Identifier {
-    /// Construct an `Identifier` from anything convertible into a `String`.
-    pub fn new(identifier: impl Into<String>) -> Self {
-        Identifier(identifier.into())
-    }
-
     /// Borrow the identifier as a `&str`.
     pub fn as_str(&self) -> &str {
-        &self.0
+        &self.name
     }
 }
 

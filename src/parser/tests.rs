@@ -27,6 +27,7 @@ impl StripSpan for Program {
 impl StripSpan for MainClass {
     fn strip_span(&mut self) {
         self.span = Span::DUMMY;
+        self.name.strip_span();
         self.body.strip_span();
     }
 }
@@ -34,6 +35,10 @@ impl StripSpan for MainClass {
 impl StripSpan for Class {
     fn strip_span(&mut self) {
         self.span = Span::DUMMY;
+        self.name.strip_span();
+        if self.super_class.is_some() {
+            self.super_class.as_mut().unwrap().strip_span();
+        }
         self.fields.strip_span();
         self.methods.strip_span();
     }
@@ -42,6 +47,8 @@ impl StripSpan for Class {
 impl StripSpan for Method {
     fn strip_span(&mut self) {
         self.span = Span::DUMMY;
+        self.return_type.strip_span();
+        self.name.strip_span();
         self.parameters.strip_span();
         self.variables.strip_span();
         self.body.strip_span();
@@ -55,19 +62,19 @@ impl StripSpan for Statement {
 
         match &mut self.kind {
             StatementKind::ArrayAssign {
-                array: _,
+                array,
                 index,
                 value,
             } => {
+                array.strip_span();
                 index.strip_span();
                 value.strip_span();
             }
-            StatementKind::Assign { target: _, value } => {
+            StatementKind::Assign { target, value } => {
+                target.strip_span();
                 value.strip_span();
             }
-            StatementKind::Block { statements } => {
-                statements.strip_span();
-            }
+            StatementKind::Block { statements } => statements.strip_span(),
             StatementKind::If {
                 condition,
                 then_branch,
@@ -77,9 +84,7 @@ impl StripSpan for Statement {
                 then_branch.strip_span();
                 else_branch.strip_span();
             }
-            StatementKind::Print { expression } => {
-                expression.strip_span();
-            }
+            StatementKind::Print { expression } => expression.strip_span(),
             StatementKind::While { condition, body } => {
                 condition.strip_span();
                 body.strip_span();
@@ -101,40 +106,48 @@ impl StripSpan for Expression {
                 left.strip_span();
                 right.strip_span();
             }
-            ExpressionKind::ArrayLength { array } => {
-                array.strip_span();
-            }
+            ExpressionKind::ArrayLength { array } => array.strip_span(),
             ExpressionKind::ArrayLookup { array, index } => {
                 array.strip_span();
                 index.strip_span();
             }
             ExpressionKind::Call {
                 receiver,
-                method: _,
+                method,
                 args,
             } => {
                 receiver.strip_span();
+                method.strip_span();
                 args.strip_span();
             }
-            ExpressionKind::NewArray { length } => {
-                length.strip_span();
-            }
-            ExpressionKind::Not { operand } => {
-                operand.strip_span();
-            }
-            ExpressionKind::Group { expression } => {
-                expression.strip_span();
-            }
+            ExpressionKind::NewArray { length } => length.strip_span(),
+            ExpressionKind::NewObject { name } => name.strip_span(),
+            ExpressionKind::Not { operand } => operand.strip_span(),
+            ExpressionKind::Group { expression } => expression.strip_span(),
+            ExpressionKind::Identifier(identifier) => identifier.strip_span(),
             _ => {}
         }
     }
 }
 
 impl StripSpan for Type {
-    fn strip_span(&mut self) {}
+    fn strip_span(&mut self) {
+        match self {
+            Type::Identifier(identifier) => identifier.strip_span(),
+            _ => {}
+        }
+    }
 }
 
 impl StripSpan for Variable {
+    fn strip_span(&mut self) {
+        self.span = Span::DUMMY;
+        self.ty.strip_span();
+        self.name.strip_span();
+    }
+}
+
+impl StripSpan for Identifier {
     fn strip_span(&mut self) {
         self.span = Span::DUMMY;
     }
@@ -178,7 +191,17 @@ impl From<bool> for Expression {
 
 impl From<&str> for Expression {
     fn from(value: &str) -> Self {
-        Expression::new(ExpressionKind::Identifier(Identifier::new(value)))
+        Expression::new(ExpressionKind::Identifier(Identifier {
+            name: value.to_string(),
+            span: Span::DUMMY,
+        }))
+    }
+}
+
+fn id(identifier: impl Into<String>) -> Identifier {
+    Identifier {
+        name: identifier.into(),
+        span: Span::DUMMY,
     }
 }
 
@@ -189,8 +212,8 @@ fn class(
     methods: impl Into<Vec<Method>>,
 ) -> Class {
     Class {
-        name: Identifier::new(name),
-        super_class: super_class.map(Identifier::new),
+        name: id(name),
+        super_class: super_class.map(id),
         fields: fields.into(),
         methods: methods.into(),
         span: Span::DUMMY,
@@ -207,7 +230,7 @@ fn method(
 ) -> Method {
     Method {
         return_type,
-        name: Identifier::new(name),
+        name: id(name),
         parameters: parameters.into(),
         variables: variables.into(),
         body: body.into(),
@@ -221,7 +244,7 @@ macro_rules! call {
         Expression::new(
             ExpressionKind::Call {
                 receiver: Box::new($receiver.into()),
-                method: Identifier::new($method),
+                method: id($method),
                 args: vec![$(Into::<Expression>::into($arg)),*],
             }
         )
@@ -262,7 +285,7 @@ binary_expressions! {
 fn variable(ty: Type, name: impl Into<String>) -> Variable {
     Variable {
         ty,
-        name: Identifier::new(name),
+        name: id(name),
         span: Span::DUMMY,
     }
 }
@@ -294,7 +317,7 @@ fn println(value: impl Into<Expression>) -> Statement {
 
 fn assign(target: &str, value: impl Into<Expression>) -> Statement {
     Statement::new(StatementKind::Assign {
-        target: Identifier::new(target),
+        target: id(target),
         value: value.into(),
     })
 }
@@ -305,7 +328,7 @@ fn array_assign(
     value: impl Into<Expression>,
 ) -> Statement {
     Statement::new(StatementKind::ArrayAssign {
-        array: Identifier::new(array),
+        array: id(array),
         index: index.into(),
         value: value.into(),
     })
@@ -349,9 +372,7 @@ fn new_array(length: impl Into<Expression>) -> Expression {
 }
 
 fn new_object(name: &str) -> Expression {
-    Expression::new(ExpressionKind::NewObject {
-        name: Identifier::new(name),
-    })
+    Expression::new(ExpressionKind::NewObject { name: id(name) })
 }
 
 fn not(operand: impl Into<Expression>) -> Expression {
@@ -415,10 +436,7 @@ fn parse_variable() {
         (sources[0], variable(Type::IntegerArray, "foo")),
         (sources[1], variable(Type::Boolean, "foo")),
         (sources[2], variable(Type::Integer, "foo")),
-        (
-            sources[3],
-            variable(Type::Identifier(Identifier::new("Foo")), "foo"),
-        ),
+        (sources[3], variable(Type::Identifier(id("Foo")), "foo")),
     ];
     assert_parses(cases, Parser::parse_variable);
 }
@@ -439,7 +457,7 @@ fn parse_type() {
         ("int[]", Type::IntegerArray),
         ("boolean", Type::Boolean),
         ("int", Type::Integer),
-        ("Foo", Type::Identifier(Identifier::new("Foo"))),
+        ("Foo", Type::Identifier(id("Foo"))),
     ];
     assert_parses(cases, Parser::parse_type);
 }
@@ -772,7 +790,7 @@ fn parse_main_class() {
     let cases = [(
         sources[0],
         MainClass {
-            name: Identifier::new("Main"),
+            name: id("Main"),
             body: println(int(1)),
             span: Span::DUMMY,
         },
@@ -808,7 +826,7 @@ fn parse() {
         sources[0],
         Program {
             main: MainClass {
-                name: Identifier::new("Main"),
+                name: id("Main"),
                 body: println(int(1)),
                 span: Span::DUMMY,
             },

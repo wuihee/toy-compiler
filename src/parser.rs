@@ -430,7 +430,10 @@ impl<'a> Parser<'a> {
                 span: token.span,
             },
             TokenKind::Identifier(value) => Expression {
-                kind: ExpressionKind::Identifier(Identifier::new(value)),
+                kind: ExpressionKind::Identifier(Identifier {
+                    name: value,
+                    span: token.span.clone(),
+                }),
                 span: token.span,
             },
             TokenKind::This => Expression {
@@ -739,8 +742,12 @@ impl<'a> Parser<'a> {
 
         if let TokenKind::Identifier(identifier) = &token.kind {
             let identifier = identifier.to_string();
-            self.eat_next();
-            Ok(Identifier(identifier))
+            let span = self.eat_next().span;
+
+            Ok(Identifier {
+                name: identifier,
+                span,
+            })
         } else {
             Err(ParseError::UnexpectedToken {
                 kind: token.kind.clone(),
