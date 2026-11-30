@@ -5,6 +5,8 @@
 //! and methods, and method bodies are built from [`Statement`]s and
 //! [`Expression`]s.
 
+use std::fmt::Display;
+
 use crate::span::Span;
 
 /// AST nodes that implement this have a `span` field.
@@ -99,9 +101,9 @@ pub struct Identifier {
     pub span: Span,
 }
 
-impl ToString for Identifier {
-    fn to_string(&self) -> String {
-        self.name.to_string()
+impl Display for Identifier {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.name)
     }
 }
 

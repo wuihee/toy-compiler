@@ -36,8 +36,8 @@ impl StripSpan for Class {
     fn strip_span(&mut self) {
         self.span = Span::DUMMY;
         self.name.strip_span();
-        if self.super_class.is_some() {
-            self.super_class.as_mut().unwrap().strip_span();
+        if let Some(node) = &mut self.super_class {
+            node.strip_span();
         }
         self.fields.strip_span();
         self.methods.strip_span();
@@ -132,10 +132,9 @@ impl StripSpan for Expression {
 
 impl StripSpan for Type {
     fn strip_span(&mut self) {
-        match self {
-            Type::Identifier(identifier) => identifier.strip_span(),
-            _ => {}
-        }
+        if let Type::Identifier(identifier) = self {
+            identifier.strip_span();
+        };
     }
 }
 
