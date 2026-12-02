@@ -6,9 +6,16 @@
 use crate::span::Span;
 
 /// The different error types that could occur during semantic analysis.
+#[derive(Debug)]
 pub enum SemanticError {
     /// An identifier was defined more than once.
     DuplicateIdentifier,
+
+    /// A super class was referenced but is not in the symbol table.
+    MissingSuperClass,
+
+    /// An inheritance cycle was found.
+    InheritanceCycle,
 }
 
 /// A log used to hold errors caught during semantic analysis.
