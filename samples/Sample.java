@@ -29,5 +29,7 @@ class Foo {
         } else {
             System.out.println(2);
         }
+
+        return 1;
     }
 }
