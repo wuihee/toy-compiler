@@ -19,6 +19,7 @@ pub enum SemanticError {
 }
 
 /// A log used to hold errors caught during semantic analysis.
+#[derive(Debug)]
 pub struct ErrorLog {
     errors: Vec<(SemanticError, Span)>,
 }

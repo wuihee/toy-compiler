@@ -39,14 +39,20 @@ pub fn parse_file(path: &Path) -> Result<(), Box<dyn Error>> {
     let source = fs::read_to_string(path)?;
 
     match Parser::new(Lexer::new(&source)).parse() {
-        Ok(program) => {
-            println!("{program:#?}");
-        }
-
-        Err(error) => {
-            println!("{}", format_error(&source, &error));
-        }
+        Ok(program) => println!("{program:#?}"),
+        Err(error) => println!("{}", format_error(&source, &error)),
     };
+
+    Ok(())
+}
+
+/// Performs semantic analysis on a given MiniJava file.
+pub fn analyze_file(path: &Path) -> Result<(), Box<dyn Error>> {
+    let source = fs::read_to_string(path)?;
+    let ast = Parser::new(Lexer::new(&source)).parse()?;
+    let symbol_table = semantic_analysis::name_resolution(&ast);
+
+    println!("{symbol_table:#?}");
 
     Ok(())
 }

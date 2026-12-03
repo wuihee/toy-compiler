@@ -11,6 +11,8 @@ use crate::{
     semantic_analysis::error_log::{ErrorLog, SemanticError},
 };
 
+/// Stores class information in the symbol table.
+#[derive(Debug)]
 pub struct ClassSymbol<'a> {
     id: String,
     super_id: Option<String>,
@@ -19,6 +21,8 @@ pub struct ClassSymbol<'a> {
     ast: &'a Class,
 }
 
+/// Stores method information in the symbol table.
+#[derive(Debug)]
 pub struct MethodSymbol<'a> {
     id: String,
     return_type: TypeSymbol,
@@ -27,18 +31,23 @@ pub struct MethodSymbol<'a> {
     ast: &'a Method,
 }
 
+/// Stores variable information in the symbol table.
+#[derive(Debug)]
 pub struct VariableSymbol<'a> {
     id: String,
     ty: TypeSymbol,
     ast: &'a Variable,
 }
 
+/// Stores type information in the symbol table.
+#[derive(Debug)]
 pub enum TypeSymbol {
     Boolean,
     Integer,
     IntegerArray,
 }
 
+/// Easy conversion from the AST [`Type`] to the symbol table [`TypeSymbol`].
 impl From<Type> for TypeSymbol {
     fn from(value: Type) -> Self {
         match value {
@@ -52,6 +61,7 @@ impl From<Type> for TypeSymbol {
 
 /// The symbol table is used to store variables and objects during AST traversal, and also lets us
 /// resolve said variables and objects when performing program analysis.
+#[derive(Debug)]
 pub struct SymbolTable<'a> {
     /// Maps the names of classes to the class information.
     class_table: HashMap<String, ClassSymbol<'a>>,
@@ -144,7 +154,7 @@ impl<'a> SymbolTable<'a> {
     /// # Post Conditions
     ///
     /// - All classes in an inheritance cycle will have errors recorded in `error_log`.
-    pub fn check_for_inheritance_cycles(&mut self) {
+    pub fn check_inheritance_cycles(&mut self) {
         // Keep track of the classes we've already added to the `error_log` so we don't have
         // duplicate entries.
         let mut bad_classes = HashSet::new();
