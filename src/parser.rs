@@ -269,6 +269,7 @@ impl<'a> Parser<'a> {
             _ => {
                 return Err(ParseError::UnexpectedToken {
                     kind: token.kind.clone(),
+                    expected: String::from("a type"),
                     span: token.span.clone(),
                 });
             }
@@ -386,6 +387,7 @@ impl<'a> Parser<'a> {
 
                     _ => Err(ParseError::UnexpectedToken {
                         kind: token.kind.clone(),
+                        expected: String::from("assignment or array assignment"),
                         span: token.span.clone(),
                     }),
                 }
@@ -393,6 +395,7 @@ impl<'a> Parser<'a> {
 
             _ => Err(ParseError::UnexpectedToken {
                 kind: token.kind.clone(),
+                expected: String::from("a MiniJava statement"),
                 span: token.span.clone(),
             }),
         }
@@ -500,6 +503,7 @@ impl<'a> Parser<'a> {
             kind => {
                 return Err(ParseError::UnexpectedToken {
                     kind,
+                    expected: String::from("a MiniJava expression"),
                     span: token.span.clone(),
                 });
             }
@@ -565,6 +569,7 @@ impl<'a> Parser<'a> {
                         } else {
                             return Err(ParseError::UnexpectedToken {
                                 kind: self.peek_next().kind.clone(),
+                                expected: String::from("method call or array length"),
                                 span,
                             });
                         }
@@ -588,6 +593,7 @@ impl<'a> Parser<'a> {
                     _ => {
                         return Err(ParseError::UnexpectedToken {
                             kind: operator,
+                            expected: String::from("dot operator or array index"),
                             span,
                         });
                     }
@@ -660,6 +666,7 @@ impl<'a> Parser<'a> {
                     _ => {
                         return Err(ParseError::UnexpectedToken {
                             kind: operator,
+                            expected: String::from("a binary operation"),
                             span,
                         });
                     }
@@ -730,6 +737,7 @@ impl<'a> Parser<'a> {
         } else {
             Err(ParseError::UnexpectedToken {
                 kind: token.kind.clone(),
+                expected: kind.to_string(),
                 span: token.span.clone(),
             })
         }
@@ -751,6 +759,7 @@ impl<'a> Parser<'a> {
         } else {
             Err(ParseError::UnexpectedToken {
                 kind: token.kind.clone(),
+                expected: String::from("identifier"),
                 span: token.span.clone(),
             })
         }
